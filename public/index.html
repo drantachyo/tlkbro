@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lightweight Chat</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body class="bg-gray-900 text-gray-100 h-screen w-screen overflow-hidden flex flex-col font-mono">
+    
+    <!-- Nickname Modal -->
+    <div id="login-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center">
+        <div class="bg-gray-800 p-8 w-full max-w-md border border-gray-700 rounded-2xl shadow-xl animate-slide-up">
+            <h2 class="text-2xl font-bold mb-4 text-center text-white tracking-wide">Join Chat</h2>
+            <form id="login-form" class="space-y-4">
+                <div id="room-code-container">
+                    <label class="block text-xs text-gray-400 mb-1 ml-1">Room Code</label>
+                    <div class="flex gap-2">
+                        <input type="text" id="room-input" placeholder="Generated code" readonly
+                               class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 focus:outline-none transition text-gray-100 uppercase font-bold tracking-widest cursor-not-allowed text-center">
+                        <button type="button" id="generate-code-btn" class="bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded-xl transition" title="Generate New Code">
+                            <i class="fa-solid fa-dice"></i>
+                        </button>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1 ml-1">Nickname</label>
+                    <input type="text" id="nickname-input" required placeholder="Choose a nickname..." 
+                           class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition text-gray-100 placeholder-gray-500">
+                </div>
+                <button type="submit" 
+                        class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition shadow-lg transform hover:scale-[1.02] active:scale-95">
+                    Connect
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Layout Wrapper -->
+    <div class="flex flex-1 h-full overflow-hidden">
+        
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="w-64 bg-gray-900 border-r border-gray-800 flex flex-col hidden md:flex z-40 transition-transform absolute md:relative h-full transform -translate-x-full md:translate-x-0">
+            <div class="p-4 border-b border-gray-800 flex justify-between items-center bg-gray-900">
+                <h2 class="text-gray-400 text-xs font-bold uppercase tracking-widest">Active Rooms</h2>
+                <button id="close-sidebar-btn" class="md:hidden text-gray-400 hover:text-white">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <nav id="room-nav-list" class="flex-1 overflow-y-auto p-2 space-y-1 custom-scrollbar">
+                <!-- Room links injected here -->
+                <div class="text-center text-gray-500 text-xs mt-4 italic" id="empty-nav-msg">No active rooms yet</div>
+            </nav>
+            <div class="p-4 border-t border-gray-800 bg-gray-900">
+                <a href="/" class="flex items-center justify-center gap-2 w-full bg-gray-800 hover:bg-gray-700 text-white py-2 rounded-xl transition text-sm shadow-sm active:scale-95">
+                    <i class="fa-solid fa-plus"></i> New Room
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main Chat UI -->
+        <div id="chat-container" class="flex-1 flex flex-col h-full hidden relative bg-gray-900">
+        <!-- Header -->
+        <header class="bg-gray-800 border-b border-gray-700 p-4 flex justify-between items-center z-10 shadow-sm relative">
+            <div class="flex items-center gap-3">
+                <button id="open-sidebar-btn" class="md:hidden text-gray-400 hover:text-white mr-2">
+                    <i class="fa-solid fa-bars text-xl"></i>
+                </button>
+                <div class="w-10 h-10 bg-blue-600 flex items-center justify-center text-xl font-bold rounded-xl shadow-md border border-blue-500">
+                    <i class="fa-solid fa-hashtag text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-lg leading-tight uppercase tracking-wide" id="room-name-display">ROOM</h1>
+                    <p class="text-xs text-gray-400">Temporary Room</p>
+                </div>
+            </div>
+            <button id="copy-link-btn" class="text-gray-300 hover:text-white transition px-3 py-1.5 border border-gray-600 rounded-lg hover:bg-gray-700 flex items-center gap-2 text-sm shadow-sm active:scale-95">
+                <i class="fa-regular fa-copy"></i> Copy Link
+            </button>
+        </header>
+
+        <!-- Messages Area -->
+        <main id="messages-area" class="flex-1 overflow-y-auto p-4 space-y-4 custom-scrollbar bg-[url('https://www.transparenttextures.com/patterns/cubes.png')] bg-black/10 flex flex-col">
+            <!-- Messages will be injected here -->
+        </main>
+
+        <!-- Typing Indicator -->
+        <div id="typing-indicator" class="px-6 py-2 text-xs text-gray-400 italic hidden">
+            Someone is typing...
+        </div>
+
+        <!-- Input Area -->
+        <footer class="bg-gray-800 p-4 border-t border-gray-700 relative">
+            <div id="reply-container" class="max-w-4xl mx-auto hidden bg-gray-900 border-l-4 border-blue-500 p-2 mb-2 rounded-lg flex justify-between items-center relative">
+                <div class="flex-1 truncate">
+                    <span class="text-xs text-blue-400 font-bold" id="reply-user">User</span>
+                    <p class="text-xs text-gray-400 truncate" id="reply-text">Message snippet</p>
+                </div>
+                <button type="button" id="cancel-reply-btn" class="text-gray-500 hover:text-white px-2">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            
+            <div class="max-w-4xl mx-auto flex items-end gap-2 bg-gray-900 p-2 border border-gray-700 rounded-2xl focus-within:border-blue-500 transition-colors shadow-inner">
+                
+                <input type="file" id="file-input" class="hidden">
+                <button type="button" id="attach-btn" class="p-3 text-gray-400 hover:text-blue-400 transition hover:bg-gray-800 rounded-xl">
+                    <i class="fa-solid fa-paperclip text-lg"></i>
+                </button>
+
+                <div class="relative">
+                    <button type="button" id="emoji-btn" class="p-3 text-gray-400 hover:text-yellow-400 transition hover:bg-gray-800 rounded-xl">
+                        <i class="fa-regular fa-face-smile text-lg"></i>
+                    </button>
+                    <!-- Simple Emoji/Sticker Panel -->
+                    <div id="emoji-picker" class="hidden absolute bottom-full left-0 mb-4 bg-gray-800 border border-gray-700 rounded-2xl p-3 w-64 grid grid-cols-5 gap-2 max-h-48 overflow-y-auto custom-scrollbar shadow-2xl animate-pop-in">
+                        <!-- Emojis populated by JS -->
+                    </div>
+                </div>
+
+                <textarea id="message-input" rows="1" placeholder="Message..." 
+                          class="flex-1 bg-transparent resize-none focus:outline-none py-3 px-2 text-gray-100 max-h-32 custom-scrollbar"></textarea>
+
+                <button type="button" id="send-btn" class="p-3 bg-blue-600 hover:bg-blue-500 text-white transition disabled:opacity-50 border border-blue-500 rounded-xl shadow-md active:scale-95 transform hover:scale-105 disabled:transform-none">
+                    <i class="fa-solid fa-paper-plane"></i>
+                </button>
+            </div>
+            <div id="upload-progress" class="hidden max-w-4xl mx-auto mt-2 text-xs text-blue-400 flex items-center gap-2">
+                <i class="fa-solid fa-spinner fa-spin"></i> Uploading file...
+            </div>
+        </footer>
+    </div>
+    <!-- End Layout Wrapper -->
+
+    <!-- File preview modal (for images) -->
+    <div id="image-modal" class="fixed inset-0 bg-black/90 z-[60] hidden items-center justify-center cursor-zoom-out backdrop-blur-sm">
+        <img id="modal-img" src="" class="max-w-[90vw] max-h-[90vh] object-contain rounded-xl shadow-2xl transition-transform duration-300 transform scale-95" alt="Preview">
+    </div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="/app.js"></script>
+</body>
+</html>
