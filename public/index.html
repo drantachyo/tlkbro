@@ -13,26 +13,45 @@
     <!-- Nickname Modal -->
     <div id="login-modal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center">
         <div class="bg-gray-800 p-8 w-full max-w-md border border-gray-700 rounded-2xl shadow-xl animate-slide-up">
-            <h2 class="text-2xl font-bold mb-4 text-center text-white tracking-wide">Join Chat</h2>
+            
+            <!-- Tab Switcher -->
+            <div class="flex mb-6 bg-gray-900 rounded-xl p-1 border border-gray-700">
+                <button type="button" id="tab-create" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition bg-blue-600 text-white">
+                    <i class="fa-solid fa-plus mr-1"></i> Create Room
+                </button>
+                <button type="button" id="tab-join" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition text-gray-400 hover:text-white">
+                    <i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Join Room
+                </button>
+            </div>
+
             <form id="login-form" class="space-y-4">
-                <div id="room-code-container">
-                    <label class="block text-xs text-gray-400 mb-1 ml-1">Room Code</label>
+                <!-- Create Room Panel -->
+                <div id="panel-create">
+                    <label class="block text-xs text-gray-400 mb-1 ml-1">Generated Room Code</label>
                     <div class="flex gap-2">
-                        <input type="text" id="room-input" placeholder="Generated code" readonly
+                        <input type="text" id="room-input-create" placeholder="Code" readonly
                                class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 focus:outline-none transition text-gray-100 uppercase font-bold tracking-widest cursor-not-allowed text-center">
                         <button type="button" id="generate-code-btn" class="bg-gray-700 hover:bg-gray-600 text-gray-300 px-4 py-2 rounded-xl transition" title="Generate New Code">
                             <i class="fa-solid fa-dice"></i>
                         </button>
                     </div>
                 </div>
+
+                <!-- Join Room Panel (hidden by default) -->
+                <div id="panel-join" class="hidden">
+                    <label class="block text-xs text-gray-400 mb-1 ml-1">Enter Room Code</label>
+                    <input type="text" id="room-input-join" placeholder="e.g. X7K9P2"
+                           class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition text-gray-100 placeholder-gray-500 uppercase font-bold tracking-widest text-center">
+                </div>
+
                 <div>
                     <label class="block text-xs text-gray-400 mb-1 ml-1">Nickname</label>
                     <input type="text" id="nickname-input" required placeholder="Choose a nickname..." 
                            class="w-full bg-gray-900 border border-gray-700 rounded-xl px-4 py-3 focus:outline-none focus:border-blue-500 transition text-gray-100 placeholder-gray-500">
                 </div>
-                <button type="submit" 
+                <button type="submit" id="connect-btn"
                         class="w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-3 rounded-xl transition shadow-lg transform hover:scale-[1.02] active:scale-95">
-                    Connect
+                    <i class="fa-solid fa-plus mr-1"></i> Create & Connect
                 </button>
             </form>
         </div>

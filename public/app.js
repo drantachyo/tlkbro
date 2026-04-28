@@ -4,9 +4,14 @@ const socket = io();
 const loginModal = document.getElementById('login-modal');
 const loginForm = document.getElementById('login-form');
 const nicknameInput = document.getElementById('nickname-input');
-const roomInput = document.getElementById('room-input');
+const roomInputCreate = document.getElementById('room-input-create');
+const roomInputJoin = document.getElementById('room-input-join');
 const generateCodeBtn = document.getElementById('generate-code-btn');
-const roomCodeContainer = document.getElementById('room-code-container');
+const panelCreate = document.getElementById('panel-create');
+const panelJoin = document.getElementById('panel-join');
+const tabCreate = document.getElementById('tab-create');
+const tabJoin = document.getElementById('tab-join');
+const connectBtn = document.getElementById('connect-btn');
 const chatContainer = document.getElementById('chat-container');
 const messagesArea = document.getElementById('messages-area');
 const messageInput = document.getElementById('message-input');
@@ -35,6 +40,7 @@ let username = '';
 let roomId = '';
 let typingTimeout = null;
 let replyingTo = null;
+let currentMode = 'create'; // 'create' or 'join'
 
 // Emojis for the picker
 const EMOJIS = ['😀','😂','🥰','😎','🤔','😭','😡','👍','👎','🔥','✨','🎉','❤️','👀','💯','💀','👽','🤖','👻','💩', '🤡', '🥺', '🥶', '🫡', '🤝'];
@@ -50,12 +56,15 @@ async function init() {
     const pathParts = window.location.pathname.split('/');
     if (pathParts.length >= 3 && pathParts[1] === 'room') {
         roomId = pathParts[2];
-        roomCodeContainer.classList.add('hidden');
+        // Already have a room from the URL, hide modal panels and just ask for nickname
+        panelCreate.classList.add('hidden');
+        panelJoin.classList.add('hidden');
+        tabCreate.parentElement.classList.add('hidden');
+        connectBtn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Connect';
     } else {
         roomId = '';
-        roomCodeContainer.classList.remove('hidden');
-        if (roomInput) {
-            roomInput.value = generateRoomCode();
+        if (roomInputCreate) {
+            roomInputCreate.value = generateRoomCode();
         }
     }
     roomNameDisplay.textContent = roomId ? `#${roomId}` : 'ROOM';
@@ -84,10 +93,33 @@ async function init() {
 
     if (generateCodeBtn) {
         generateCodeBtn.addEventListener('click', () => {
-            roomInput.value = generateRoomCode();
+            roomInputCreate.value = generateRoomCode();
             const icon = generateCodeBtn.querySelector('i');
             icon.classList.add('fa-spin');
             setTimeout(() => icon.classList.remove('fa-spin'), 500);
+        });
+    }
+
+    // Tab switching
+    if (tabCreate) {
+        tabCreate.addEventListener('click', () => {
+            currentMode = 'create';
+            panelCreate.classList.remove('hidden');
+            panelJoin.classList.add('hidden');
+            tabCreate.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg transition bg-blue-600 text-white';
+            tabJoin.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg transition text-gray-400 hover:text-white';
+            connectBtn.innerHTML = '<i class="fa-solid fa-plus mr-1"></i> Create & Connect';
+        });
+    }
+    if (tabJoin) {
+        tabJoin.addEventListener('click', () => {
+            currentMode = 'join';
+            panelCreate.classList.add('hidden');
+            panelJoin.classList.remove('hidden');
+            tabJoin.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg transition bg-blue-600 text-white';
+            tabCreate.className = 'flex-1 py-2.5 text-sm font-bold rounded-lg transition text-gray-400 hover:text-white';
+            connectBtn.innerHTML = '<i class="fa-solid fa-arrow-right-to-bracket mr-1"></i> Join Room';
+            if (roomInputJoin) roomInputJoin.focus();
         });
     }
 }
@@ -96,23 +128,37 @@ async function init() {
 loginForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = nicknameInput.value.trim();
-    if (name) {
-        username = name;
-        
-        if (!roomId) {
-            const inputRoom = roomInput.value.trim();
-            roomId = inputRoom || Math.random().toString(36).substring(2, 10);
-            window.history.pushState({}, '', `/room/${roomId}`);
-            roomNameDisplay.textContent = `#${roomId}`;
+    if (!name) return;
+    
+    username = name;
+    
+    if (!roomId) {
+        if (currentMode === 'create') {
+            roomId = roomInputCreate.value.trim() || generateRoomCode();
+        } else {
+            // Join mode
+            const joinCode = roomInputJoin.value.trim();
+            if (!joinCode) {
+                roomInputJoin.style.borderColor = '#ef4444';
+                roomInputJoin.placeholder = 'Please enter a code!';
+                setTimeout(() => {
+                    roomInputJoin.style.borderColor = '';
+                    roomInputJoin.placeholder = 'e.g. X7K9P2';
+                }, 2000);
+                return;
+            }
+            roomId = joinCode;
         }
-
-        loginModal.classList.add('hidden');
-        chatContainer.classList.remove('hidden');
-        
-        // Connect to room
-        socket.emit('join_room', { roomId, username });
-        messageInput.focus();
+        window.history.pushState({}, '', `/room/${roomId}`);
+        roomNameDisplay.textContent = `#${roomId}`;
     }
+
+    loginModal.classList.add('hidden');
+    chatContainer.classList.remove('hidden');
+    
+    // Connect to room
+    socket.emit('join_room', { roomId, username });
+    messageInput.focus();
 });
 
 // Auto-resize textarea
